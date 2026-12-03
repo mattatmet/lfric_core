@@ -91,7 +91,7 @@ def redundant_computation_setval(psyir: FileContainer):
 
 # -----------------------------------------------------------------------------
 def colour_loops(psyir: FileContainer, enable_tiling=False, 
-                 tiling_kernel_list=False):
+                 tiling_kernel_list=None):
     """
     Applies the colouring transformation to all applicable loops and optionally
     enables tiling.

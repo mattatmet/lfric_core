@@ -99,6 +99,7 @@ def colour_loops(psyir: FileContainer, enable_tiling=False,
 
     :param psyir: the PSyIR of the PSy-layer.
     :param enable_tiling: a bool to enable tiling. Default False.
+    :param tiling_kernel_list: list of kernels to apply tiling. Default none.
     :type psyir: :py:class:`psyclone.psyir.nodes.FileContainer`
 
     """

@@ -31,3 +31,17 @@ class vnXX_txxx(MacroUpgrade):
         # Add settings
         return config, self.reports
 """
+
+
+class vn33_t107(MacroUpgrade):
+    """Upgrade macro for ticket #107 by Matthew Walker."""
+
+    BEFORE_TAG = "vn3.3"
+    AFTER_TAG = "vn3.3_t107"
+
+    def upgrade(self, config, meta_config=None):
+        # Commands From: rose-meta/lfric-driver
+        # Tile sizes are no longer triggered by inner_halo_tiles
+        for option in ["tile_size_x", "tile_size_y"]:
+            self.enable_setting(config, ["namelist:partitioning", option])
+        return config, self.reports

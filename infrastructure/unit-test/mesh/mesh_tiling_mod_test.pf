@@ -30,7 +30,8 @@ module mesh_tiling_mod_test
   private
   public test_colouring_fallback,                     &
          test_partitioned_planar_mesh_separated_halo, &
-         test_partitioned_planar_mesh_combined
+         test_partitioned_planar_mesh_combined,       &
+         test_partitioned_planar_mesh_deep_halo
   !
   ! pFUnit needs symbol spillage
   !
@@ -614,6 +615,70 @@ contains
                                last_halo_tiles, last_halo_cells )
 
   end subroutine test_partitioned_planar_mesh_combined
+
+!-------------------------------------------------------------------------------
+
+  @Test( npes=[4] )
+  subroutine test_partitioned_planar_mesh_deep_halo(this)
+
+    use remove_duplicates_mod, only: remove_duplicates
+    use sort_mod,              only: bubble_sort
+
+    implicit none
+
+    class(compute_tiling_test_type), intent(inout) :: this
+
+    type(custom_decomposition_type)   :: decomposition
+    character(len = str_max_filename) :: filename
+    type(mesh_type)                   :: mesh
+    integer(i_def), parameter         :: max_stencil_depth = 9
+    integer(i_def), parameter         :: tile_size(2) = (/ 4, 4 /)
+    integer(i_def)                    :: ntilecolours
+    integer(i_def)                    :: cell
+    integer(i_def), pointer           :: ntiles_per_colour(:)
+    integer(i_def), pointer           :: ncells_per_coloured_tile(:,:)
+    integer(i_def), pointer           :: coloured_tiling_map(:,:,:)
+    integer(i_def), allocatable       :: tmap(:)
+
+    nullify( ntiles_per_colour, ncells_per_coloured_tile, &
+             coloured_tiling_map )
+
+    filename = 'data/mesh_planar-32x32.nc'
+    decomposition = custom_decomposition_type(2, 2)
+
+    ! The 32x32 mesh is partitioned into 2x2 local meshes of 16x16 cells, with
+    ! an inner halo of depth 9. The inner halo covers the whole partition, so
+    ! there are no interior cells. Tiling the inner halo
+    ! together with the interior must still work, with 4x4 tiles covering the
+    ! partition and outer halo tiles around it.
+    mesh = get_mesh( filename, decomposition, max_stencil_depth,    &
+                     this%getProcessRank(), this%getNumProcesses(), &
+                     this%num_layers, .true., tile_size, .false. )
+
+    @assertEqual( max_stencil_depth, mesh%get_inner_depth() )
+
+    call mesh%get_tiling( ntilecolours, ntiles_per_colour, &
+                          ncells_per_coloured_tile, coloured_tiling_map )
+    @assertEqual( 4, ntilecolours )
+
+    ! The partition is covered by 16 tiles of 4x4 cells. Outer halo tiles
+    ! are 9 cells wide, so none of them has 16 cells.
+    @assertEqual( 16, count( ncells_per_coloured_tile == 16 ) )
+    @assertEqual( mesh%get_ncells_2d(), sum( ncells_per_coloured_tile ) )
+
+    ! Every cell is in exactly one tile (zeroes are fill values)
+    tmap = remove_duplicates( reshape( coloured_tiling_map, &
+                                       (/ size(coloured_tiling_map) /) ) )
+    call bubble_sort( size(tmap), tmap )
+    @assertEqual( 0, tmap(1) )
+    @assertEqual( mesh%get_ncells_2d() + 1, size(tmap) )
+    @assertTrue( all( tmap == (/ ( cell, cell = 0, size(tmap) - 1 ) /) ) )
+
+    deallocate( tmap )
+    nullify( ntiles_per_colour, ncells_per_coloured_tile, &
+             coloured_tiling_map )
+
+  end subroutine test_partitioned_planar_mesh_deep_halo
 
 !-------------------------------------------------------------------------------
 

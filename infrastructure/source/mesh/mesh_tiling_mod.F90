@@ -431,8 +431,18 @@ contains
     num_interior_cells_x = num_partition_cells_x - 2*inner_halo_width
     num_interior_cells_y = num_partition_cells_y - 2*inner_halo_width
 
-    ! Sanity check - ensure that that partition has interior cells
+    ! Sanity check - ensure that that partition has interior cells. These are
+    ! only needed if the inner halo is tiled separately: otherwise tiles span
+    ! the whole partition, and the interior size is only used in combination
+    ! with the inner halo width, which gives the partition size even if the
+    ! inner halo covers the whole partition.
     if ( num_interior_cells_x > 0 .and. num_interior_cells_y > 0 ) then
+      has_interior_cells = .true.
+    else if ( .not. separate_inner_halo ) then
+      write( log_scratch_space, '(A)' ) &
+           'compute_partition_specs: Inner halo covers the partition, ' // &
+           'tiling it together with the interior'
+      call log_event( log_scratch_space, LOG_LEVEL_DEBUG )
       has_interior_cells = .true.
     else
       write( log_scratch_space, '(A)' ) &

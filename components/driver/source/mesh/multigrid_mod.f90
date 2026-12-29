@@ -108,7 +108,7 @@ function get_multigrid_tile_size( config, local_mesh_names, extrusion) &
 
     extrusion_id = extrusion%get_id()
     select case (extrusion_id)
-    case(prime_extrusion, shifted, double_level)
+    case(prime_extrusion, shifted, double_level, twod)
 
       ! Set coarsest multigrid level that will be tiled;
       ! restrict to the finest grid by default
